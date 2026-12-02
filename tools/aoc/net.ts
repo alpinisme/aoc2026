@@ -9,11 +9,12 @@ import { warn } from "./ui.ts";
 
 const BASE = "https://adventofcode.com";
 
+let warnedContact = false;
 function headers(): Record<string, string> {
   const s = session();
   if (!s) throw new Error("No AoC session cookie. Put it in $AOC_SESSION, ./.aoc-session or ~/.config/aoc/session (see README).");
   const { contact } = config();
-  if (!contact) warn('Set "contact" in aoc.config.json (e.g. your repo URL); AoC asks automated tools to identify themselves.');
+  if (!contact && !warnedContact && (warnedContact = true)) warn('Set "contact" in aoc.config.json (e.g. your repo URL); AoC asks automated tools to identify themselves.');
   return {
     cookie: `session=${s}`,
     "user-agent": `aoc-harness (node ${process.version}; personal)${contact ? ` contact: ${contact}` : ""}`,
