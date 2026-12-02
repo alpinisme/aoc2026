@@ -63,6 +63,10 @@ The harness shows it under the run, marked `│` for stdout and `┊` for stderr
 
 Haskell: `Days.hs` and the module list in `aoc.cabal` are regenerated from whichever `DayNN.hs`
 files exist. The parsed input must be `NFData` so it can be fully evaluated before part 1's timer starts.
+`parse` can take the raw input as `String`, `Text` or `ByteString`; its type signature decides,
+and the conversion happens before the parse timer starts. For non-boot packages such as
+`attoparsec`, add them to `build-depends` in the `common shared` stanza of `aoc.cabal` (the
+harness only rewrites the day-module list).
 
 ### Params: when the example uses different numbers
 
