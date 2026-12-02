@@ -7,6 +7,7 @@ import Data.IntMap.Strict qualified as IM
 import Data.List (sortOn)
 import Data.Ord (Down (..))
 import Data.Text (Text)
+import Parse qualified as P
 
 type Input = [Int]
 
@@ -14,9 +15,7 @@ solution :: Solution
 solution = Solution parse part1 part2
 
 parse :: Text -> Input
-parse = either error id . A.parseOnly input
-  where
-    input = A.decimal `A.sepBy` A.endOfLine <* A.skipSpace <* A.endOfInput
+parse = P.run $ P.lines A.decimal
 
 frequencies :: Input -> [(Int, Int)]
 frequencies xs = IM.toList (IM.fromListWith (+) [(x, 1) | x <- xs])

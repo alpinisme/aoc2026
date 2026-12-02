@@ -28,6 +28,7 @@ library
   exposed-modules:
     Aoc
     Days
+    Parse
     -- The day modules below are maintained by the aoc harness.
     -- BEGIN DAYS
     Day01

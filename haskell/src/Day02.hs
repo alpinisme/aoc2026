@@ -9,6 +9,7 @@ import Data.List qualified as List
 import Data.Ord (Down (Down))
 import Data.Text (Text)
 import GHC.Generics (Generic)
+import Parse qualified as P
 
 type Input = [Color]
 
@@ -35,9 +36,7 @@ colorParser = A.choice $ map toParser [minBound .. maxBound]
     toParser color = color <$ A.char (colorChar color)
 
 parse :: Text -> Input
-parse = either error id . A.parseOnly input
-  where
-    input = A.many' colorParser <* A.skipSpace <* A.endOfInput
+parse = P.run $ A.many' colorParser
 
 start :: Color
 start = Red
