@@ -18,6 +18,7 @@ library
     Days
     -- The day modules below are maintained by the aoc harness.
     -- BEGIN DAYS
+    Day01
     -- END DAYS
 
 executable aoc-hs

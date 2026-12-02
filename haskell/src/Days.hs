@@ -2,6 +2,7 @@
 module Days (days) where
 
 import Aoc (Solution)
+import qualified Day01
 
 days :: [(Int, Solution)]
-days = []
+days = [(1, Day01.solution)]
