@@ -52,3 +52,25 @@ test("flags a missing answer", () => {
 test("decodes entities and strips tags", () => {
   assert.equal(decodeHtml("&lt;<b>a</b>&gt; &#65;&#x42; &quot;"), '<a> AB "');
 });
+
+test("turns an examples list into one example per item", () => {
+  const ex = extract(
+    article(`<p>For example:</p><pre><code>abc
+def
+</code></pre><p>That gives <code><em>16</em></code>.</p>
+<p>Here are a few more examples:</p>
+<ul>
+<li><code>roygbv</code> travels <code><em>11</em></code>.</li>
+<li><code>a&lt;b</code> becomes <code>c</code>, which travels <code><em>30</em></code>.</li>
+<li>No inline input here, only <code><em>99</em></code>.</li>
+</ul>`),
+  );
+  const part = ex.parts[0]!;
+  assert.deepEqual(part.examples, ["abc\ndef\n"]);
+  // The block's answer is the last one before the list, not the list's last answer.
+  assert.equal(part.answer, "16");
+  assert.deepEqual(part.inline, [
+    { input: "roygbv\n", answer: "11" },
+    { input: "a<b\n", answer: "30" },
+  ]);
+});

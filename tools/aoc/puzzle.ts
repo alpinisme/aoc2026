@@ -5,6 +5,8 @@
 //   * The example input is a <pre><code> block, usually right after a paragraph that says "example".
 //   * The expected answer is the last <code><em>…</em></code> (or <em><code>…</code></em>) in the part.
 //   * Part 2 usually reuses part 1's example; when it has its own block, that becomes a new example.
+//   * "Here are a few more examples" lists: each <li> with an inline <code>input</code> and a
+//     <code><em>answer</em></code> becomes its own example.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -13,7 +15,10 @@ import { paths, readJson, writeJson } from "./config.ts";
 export interface ExtractedPart {
   /** Candidate example inputs, best first. */
   examples: string[];
+  /** Expected answer for the block example. */
   answer?: string;
+  /** Small examples given inline in a list, each with its own answer. */
+  inline: { input: string; answer: string }[];
   /** Reasons the extraction might be wrong. */
   doubts: string[];
 }
@@ -57,11 +62,27 @@ function extractPart(article: string): ExtractedPart {
   const ranked = blocks.map((b, i) => ({ ...b, i })).sort((a, b) => b.score - a.score || a.i - b.i);
   if (blocks.length > 1) doubts.push(`${blocks.length} <pre> blocks in this part; picked the most example-like one`);
 
-  const answers = [...article.matchAll(/<code><em>([^<]*)<\/em><\/code>|<em><code>([^<]*)<\/code><\/em>/g)].map((m) => decodeHtml(m[1] ?? m[2]!));
-  const answer = answers.at(-1)?.trim();
-  if (!answer) doubts.push("no <code><em> answer found");
+  const inline: ExtractedPart["inline"] = [];
+  for (const li of article.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
+    const item = li[1]!;
+    const answer = answersIn(item).at(-1);
+    // The input is the first inline <code> that isn't itself a highlighted answer.
+    const input = /<code>([^<]+)<\/code>/.exec(item.replace(ANSWER, ""))?.[1];
+    if (answer !== undefined && input !== undefined) inline.push({ input: decodeHtml(input) + "\n", answer });
+  }
 
-  return { examples: ranked.filter((b) => b.score >= 2 || ranked.length === 1).map((b) => b.text), answer, doubts };
+  // With an examples list, the last highlighted answer belongs to the list, so the block's answer
+  // is the last one before the list starts.
+  const listStart = inline.length ? article.search(/<ul>/) : -1;
+  const answer = answersIn(listStart >= 0 ? article.slice(0, listStart) : article).at(-1);
+  if (!answer && !inline.length) doubts.push("no <code><em> answer found");
+
+  return { examples: ranked.filter((b) => b.score >= 2 || ranked.length === 1).map((b) => b.text), answer, inline, doubts };
+}
+
+const ANSWER = /<code><em>([^<]*)<\/em><\/code>|<em><code>([^<]*)<\/code><\/em>/g;
+function answersIn(html: string): string[] {
+  return [...html.matchAll(ANSWER)].map((m) => decodeHtml(m[1] ?? m[2]!).trim());
 }
 
 // ---------------------------------------------------------------------------
@@ -108,8 +129,30 @@ export function mergeExamples(day: number, extracted: Extracted): string[] {
     }
   };
 
+  const addExample = (input: string): Example => {
+    let n = file.examples.length + 1;
+    while (file.examples.some((e) => e.name === String(n))) n++;
+    const ex: Example = { name: String(n) };
+    fs.writeFileSync(path.join(dir, `${ex.name}.txt`), input);
+    file.examples.push(ex);
+    notes.push(`added example ${ex.name} (${input.split("\n").length - 1} lines)`);
+    return ex;
+  };
+
   extracted.parts.forEach((part, idx) => {
     const key = idx === 0 ? "part1" : "part2";
+    // Once a part has examples, re-fetching only fills in missing answers. It doesn't add examples
+    // again, so ones you deleted or rewrote by hand stay gone.
+    const settled = file.examples.some((ex) => ex[key] != null);
+    for (const { input, answer } of part.inline) {
+      const existing = file.examples.find((ex) => inputOf(ex) === input);
+      if (!existing && settled) continue;
+      const ex = existing ?? addExample(input);
+      if (ex[key] == null) {
+        ex[key] = answer;
+        notes.push(`example ${ex.name}: ${key} expects ${answer}`);
+      }
+    }
     let target: Example | undefined;
     const fresh = part.examples[0];
     if (fresh !== undefined) target = file.examples.find((ex) => inputOf(ex) === fresh);
@@ -117,16 +160,9 @@ export function mergeExamples(day: number, extracted: Extracted): string[] {
       // Part 2 with no new block: reuse the first example that has a part 1 answer.
       target = file.examples.find((ex) => ex.part1 != null) ?? file.examples[0];
     }
-    if (!target && fresh !== undefined) {
-      let n = file.examples.length + 1;
-      while (file.examples.some((e) => e.name === String(n))) n++;
-      target = { name: String(n) };
-      fs.writeFileSync(path.join(dir, `${target.name}.txt`), fresh);
-      file.examples.push(target);
-      notes.push(`added example ${target.name} (${fresh.split("\n").length - 1} lines)`);
-    }
+    if (!target && fresh !== undefined && !settled && part.answer !== undefined) target = addExample(fresh);
     if (!target) {
-      notes.push(`part ${idx + 1}: no example found on the page; add one by hand`);
+      if (!settled && !part.inline.length) notes.push(`part ${idx + 1}: no example found on the page; add one by hand`);
       return;
     }
     if (target[key] == null && part.answer !== undefined) {

@@ -107,11 +107,15 @@ Then set `"params": { "size": "7" }` on that example in `data/examples/NN.json`.
 - **Extraction** is plain code with no LLM. The example is the `<pre><code>` block introduced by
   "for example". The expected answer is the last `<code><em>` in each part. When the extractor
   is unsure (several code blocks, no highlighted answer), it adds a `"verify"` note. `aoc test`
-  then shows a warning until you check the example and delete the note.
+  then shows a warning until you check the example against `data/puzzles/NN.md` and delete the note.
+- **Example lists** ("Here are a few more examples:") become one example per item: the item's first
+  inline `code` is the input, and its highlighted answer is the expected answer. Examples that only
+  appear inside a sentence aren't picked up; add those by hand.
 - **Part 2 examples** appear on the page only after you solve part 1. `aoc submit` re-fetches the
   page automatically when part 1 is accepted, or you can run `aoc fetch`.
-- **Merging never overwrites your edits.** Re-fetching only fills in missing expected answers and
-  adds new examples.
+- **Merging never overwrites your edits.** Once a part has examples, re-fetching only fills in
+  missing expected answers. It doesn't add that part's examples again, so ones you deleted or
+  rewrote stay that way.
 - **Adding your own test cases**: drop in a `.txt` file and add an entry. Set `part1` or `part2`
   to `null` to skip that part for an example.
 - One test runner, in the harness, covers all four languages. Unit tests inside a language
