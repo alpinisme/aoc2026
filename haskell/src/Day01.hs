@@ -2,11 +2,9 @@
 module Day01 (solution) where
 
 import Aoc
-import Data.Map (Map)
-import qualified Data.Map as Map
-import qualified Data.Map.Strict as StrictMap
-import qualified Data.List as List
-import Data.Ord (comparing, Down (Down))
+import Data.IntMap.Strict qualified as IM
+import Data.List (sortOn)
+import Data.Ord (Down (..))
 
 type Input = [Int]
 
@@ -16,11 +14,14 @@ solution = Solution parse part1 part2
 parse :: String -> Input
 parse = map read . lines
 
-count :: Input -> Map Int Int
-count = List.foldl' (\mp key -> StrictMap.insertWith (+) key 1 mp) Map.empty
+frequencies :: Input -> [(Int, Int)]
+frequencies xs = IM.toList (IM.fromListWith (+) [(x, 1) | x <- xs])
+
+productOf3 :: (Ord k) => ((Int, Int) -> k) -> Input -> Int
+productOf3 key = product . take 3 . map fst . sortOn key . frequencies
 
 part1 :: Params -> Input -> Int
-part1 _ps input = product . take 3 . map fst $ List.sortBy (comparing $ Down . snd) (StrictMap.toList (count input))
+part1 _ = productOf3 (Down . snd)
 
 part2 :: Params -> Input -> Int
-part2 _ps input = product . take 3 . map fst $ List.sortBy (comparing snd) (StrictMap.toList (count input))
+part2 _ = productOf3 snd
