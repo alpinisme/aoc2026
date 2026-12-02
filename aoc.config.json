@@ -2,7 +2,7 @@
   "year": 2026,
   "days": 12,
   "defaultLangs": [
-    "rust"
+    "haskell"
   ],
   "contact": "https://github.com/alpinisme/aoc2026"
 }
