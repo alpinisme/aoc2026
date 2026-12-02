@@ -1,0 +1,13 @@
+# Advent of Code asks that inputs and puzzle text not be redistributed.
+data/inputs/
+data/puzzles/
+data/answers/
+.aoc-session
+
+# build / profiling output
+node_modules/
+rust/target/
+haskell/dist-newstyle/
+haskell/dist-prof/
+roc/build/
+profiles/

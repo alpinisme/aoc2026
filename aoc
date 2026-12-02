@@ -1,0 +1,3 @@
+#!/bin/sh
+# Advent of Code harness entry point. See README.md.
+exec node "$(dirname "$0")/tools/aoc/main.ts" "$@"

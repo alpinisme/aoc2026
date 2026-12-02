@@ -1,0 +1,20 @@
+[package]
+name = "aoc"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+dhat = { version = "0.3", optional = true }
+
+[features]
+# `aoc profile <day> rust --heap` builds with this to record every allocation.
+dhat-heap = ["dep:dhat"]
+
+[profile.release]
+debug = "line-tables-only"
+
+# Used by `aoc profile`: release optimizations plus full debug info for symbolized flame graphs.
+[profile.profiling]
+inherits = "release"
+debug = true

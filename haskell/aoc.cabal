@@ -1,0 +1,28 @@
+cabal-version: 3.0
+name:          aoc
+version:       0.1.0
+build-type:    Simple
+
+common shared
+  default-language: GHC2021
+  default-extensions: LambdaCase MultiWayIf OverloadedRecordDot
+  ghc-options:      -O2 -Wall -Wno-unused-top-binds
+  build-depends:
+    base, containers, deepseq, array, mtl, text, bytestring
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    Aoc
+    Days
+    -- The day modules below are maintained by the aoc harness.
+    -- BEGIN DAYS
+    -- END DAYS
+
+executable aoc-hs
+  import:          shared
+  hs-source-dirs:  app
+  main-is:         Main.hs
+  build-depends:   aoc
+  ghc-options:     -rtsopts
