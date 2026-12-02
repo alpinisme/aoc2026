@@ -1,6 +1,8 @@
 {
   "year": 2026,
   "days": 12,
-  "defaultLangs": ["rust"],
-  "contact": ""
+  "defaultLangs": [
+    "rust"
+  ],
+  "contact": "https://github.com/alpinisme/aoc2026"
 }
