@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { config, paths, session, unlockTime } from "./config.ts";
+import { puzzleToMarkdown } from "./markdown.ts";
 import { warn } from "./ui.ts";
 
 const BASE = "https://adventofcode.com";
@@ -59,13 +60,21 @@ export async function fetchInput(day: number, force = false): Promise<string> {
   return file;
 }
 
-/** Download the puzzle page (needed again after part 1 to see part 2). */
+export const puzzleUrl = (day: number) => `${BASE}/${config().year}/day/${day}`;
+
+/** Download the puzzle page (needed again after part 1 to see part 2), saving it as HTML and Markdown. */
 export async function fetchPuzzle(day: number): Promise<string> {
   assertUnlocked(day);
-  const html = await get(`${BASE}/${config().year}/day/${day}`);
+  const html = await get(puzzleUrl(day));
   fs.mkdirSync(path.dirname(paths.puzzle(day)), { recursive: true });
   fs.writeFileSync(paths.puzzle(day), html);
+  writePuzzleMarkdown(day, html);
   return html;
+}
+
+export function writePuzzleMarkdown(day: number, html: string): string {
+  fs.writeFileSync(paths.puzzleMd(day), puzzleToMarkdown(html, puzzleUrl(day)));
+  return paths.puzzleMd(day);
 }
 
 export type SubmitResult =

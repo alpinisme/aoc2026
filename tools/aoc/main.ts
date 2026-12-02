@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { loadAnswers, recordWrong, rejectReason, saveAnswers, type PartRecord } from "./answers.ts";
 import { ROOT, config, latestUnlockedDay, pad2, paths, unlockTime } from "./config.ts";
 import { BuildError, LANGS, findLang, langsWithDay, type BuildMode, type Lang } from "./langs.ts";
-import { assertUnlocked, fetchInput, fetchPuzzle, formatWait, submit, waitForUnlock } from "./net.ts";
+import { assertUnlocked, fetchInput, fetchPuzzle, formatWait, puzzleUrl, submit, waitForUnlock, writePuzzleMarkdown } from "./net.ts";
 import { extract, loadExamples, mergeExamples } from "./puzzle.ts";
 import { failureReason, runParts, runSolution, type Part, type RunResult } from "./runner.ts";
 import { bad, c, confirm, fmtBytes, fmtNs, ok, table, warn } from "./ui.ts";
@@ -19,6 +19,7 @@ ${c.bold("Puzzle night")}
   aoc watch [day] [lang]              rebuild + test examples + run input on every save
   aoc submit [day] [part] [lang] [-y] run, check against known-wrong answers, confirm, submit
   aoc open [day]                      open the puzzle in your browser
+  aoc puzzle [day] [--print]          the puzzle as Markdown (data/puzzles/NN.md), from the cached page
 
 ${c.bold("Running")}
   aoc run [day] [lang|all] [-p 1|2]   examples, then the real input (timings + peak memory)
@@ -51,6 +52,7 @@ const { values: flags, positionals } = parseArgs({
     save: { type: "boolean" },
     force: { type: "boolean" },
     hyperfine: { type: "boolean" },
+    print: { type: "boolean" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -234,6 +236,7 @@ async function fetchAndExtract(day: number) {
   const html = await fetchPuzzle(day);
   const extracted = extract(html);
   if (extracted.title) console.log(c.bold(extracted.title));
+  console.log(`  puzzle: ${path.relative(ROOT, paths.puzzleMd(day))}`);
   const notes = mergeExamples(day, extracted);
   for (const n of notes) console.log(`  ${n}`);
   for (const [i, p] of extracted.parts.entries()) for (const d of p.doubts) warn(`part ${i + 1}: ${d} — check ${path.relative(ROOT, paths.examplesJson(day))}`);
@@ -471,9 +474,18 @@ function cmdStatus() {
   console.log(table(rows));
 }
 
+async function cmdPuzzle() {
+  const day = pickDay();
+  // Re-render from the cached page; only download if there's no cache yet.
+  const html = fs.existsSync(paths.puzzle(day)) ? fs.readFileSync(paths.puzzle(day), "utf8") : await fetchPuzzle(day);
+  const md = writePuzzleMarkdown(day, html);
+  if (flags.print) process.stdout.write(fs.readFileSync(md, "utf8"));
+  else console.log(path.relative(ROOT, md));
+}
+
 function cmdOpen() {
   const day = pickDay();
-  spawn("open", [`https://adventofcode.com/${config().year}/day/${day}`], { stdio: "ignore", detached: true }).unref();
+  spawn("open", [puzzleUrl(day)], { stdio: "ignore", detached: true }).unref();
 }
 
 const commands: Record<string, () => unknown> = {
@@ -487,6 +499,7 @@ const commands: Record<string, () => unknown> = {
   profile: cmdProfile,
   status: cmdStatus,
   open: cmdOpen,
+  puzzle: cmdPuzzle,
   help: () => console.log(HELP),
 };
 

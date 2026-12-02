@@ -28,6 +28,7 @@ export const pad2 = (day: number) => String(day).padStart(2, "0");
 export const paths = {
   input: (day: number) => path.join(ROOT, "data/inputs", `${pad2(day)}.txt`),
   puzzle: (day: number) => path.join(ROOT, "data/puzzles", `${pad2(day)}.html`),
+  puzzleMd: (day: number) => path.join(ROOT, "data/puzzles", `${pad2(day)}.md`),
   answers: (day: number) => path.join(ROOT, "data/answers", `${pad2(day)}.json`),
   examplesJson: (day: number) => path.join(ROOT, "data/examples", `${pad2(day)}.json`),
   exampleDir: (day: number) => path.join(ROOT, "data/examples", pad2(day)),

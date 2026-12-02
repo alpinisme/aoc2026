@@ -31,6 +31,10 @@ The day defaults to the latest unlocked puzzle. The language defaults to the onl
 exists for that day, or else the first entry in `defaultLangs`. You can put arguments in any
 order: `./aoc run 5 hs`, `./aoc run hs 5`.
 
+Every puzzle download also writes a Markdown copy of the puzzle to `data/puzzles/NN.md`, next to
+the HTML. It includes the part 2 text once that's unlocked, any answers you've already given, and
+the hover-text easter eggs as footnotes.
+
 | command                                          | what it does                                                                                  |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `aoc new [day] [langs…] [--wait]`                | Create solution files from templates, download the input and puzzle, and extract examples     |
@@ -43,6 +47,7 @@ order: `./aoc run 5 hs`, `./aoc run hs 5`.
 | `aoc profile [day] [lang] [--heap] [--save]`     | Profile with the language's own tools                                                         |
 | `aoc status`                                     | Stars, solutions, examples and inputs per day                                                 |
 | `aoc open [day]`                                 | Open the puzzle in a browser                                                                  |
+| `aoc puzzle [day] [--print]`                     | Re-render the cached puzzle page as Markdown (`--print` writes it to the terminal)            |
 
 ## Writing a solution
 
