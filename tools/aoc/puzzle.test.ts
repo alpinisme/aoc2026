@@ -74,3 +74,18 @@ def
     { input: "a<b\n", answer: "30" },
   ]);
 });
+
+test("older pages without highlighted answers: last <code> in each list item is the answer", () => {
+  const ex = extract(
+    article(`<ul>
+<li><code>(())</code> and <code>()()</code> both result in floor <code>0</code>.</li>
+<li><code>)))</code> results in floor <code>-3</code>.</li>
+</ul>`),
+  );
+  const part = ex.parts[0]!;
+  assert.deepEqual(
+    part.inline.map(({ input, answer }) => [input, answer]),
+    [["(())\n", "0"], ["()()\n", "0"], [")))\n", "-3"]],
+  );
+  assert.ok(part.inline.every((i) => i.doubt));
+});

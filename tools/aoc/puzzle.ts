@@ -18,7 +18,7 @@ export interface ExtractedPart {
   /** Expected answer for the block example. */
   answer?: string;
   /** Small examples given inline in a list, each with its own answer. */
-  inline: { input: string; answer: string }[];
+  inline: { input: string; answer: string; doubt?: string }[];
   /** Reasons the extraction might be wrong. */
   doubts: string[];
 }
@@ -63,12 +63,21 @@ function extractPart(article: string): ExtractedPart {
   if (blocks.length > 1) doubts.push(`${blocks.length} <pre> blocks in this part; picked the most example-like one`);
 
   const inline: ExtractedPart["inline"] = [];
+  // Older puzzles (2015, early 2016) don't highlight answers at all.
+  const highlighted = answersIn(article).length > 0;
   for (const li of article.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
     const item = li[1]!;
-    const answer = answersIn(item).at(-1);
-    // The input is the first inline <code> that isn't itself a highlighted answer.
-    const input = /<code>([^<]+)<\/code>/.exec(item.replace(ANSWER, ""))?.[1];
-    if (answer !== undefined && input !== undefined) inline.push({ input: decodeHtml(input) + "\n", answer });
+    if (highlighted) {
+      const answer = answersIn(item).at(-1);
+      // The input is the first inline <code> that isn't itself a highlighted answer.
+      const input = /<code>([^<]+)<\/code>/.exec(item.replace(ANSWER, ""))?.[1];
+      if (answer !== undefined && input !== undefined) inline.push({ input: decodeHtml(input) + "\n", answer });
+    } else {
+      // Unhighlighted: the last <code> is the answer, every earlier one an input ("X and Y both give Z").
+      const codes = [...item.matchAll(/<code>([^<]+)<\/code>/g)].map((m) => decodeHtml(m[1]!));
+      const doubt = "answers aren't highlighted on this page; guessed the list item's last <code> as the answer";
+      for (const input of codes.slice(0, -1)) inline.push({ input: input + "\n", answer: codes.at(-1)!.trim(), doubt });
+    }
   }
 
   // With an examples list, the last highlighted answer belongs to the list, so the block's answer
@@ -144,13 +153,14 @@ export function mergeExamples(day: number, extracted: Extracted): string[] {
     // Once a part has examples, re-fetching only fills in missing answers. It doesn't add examples
     // again, so ones you deleted or rewrote by hand stay gone.
     const settled = file.examples.some((ex) => ex[key] != null);
-    for (const { input, answer } of part.inline) {
+    for (const { input, answer, doubt } of part.inline) {
       const existing = file.examples.find((ex) => inputOf(ex) === input);
       if (!existing && settled) continue;
       const ex = existing ?? addExample(input);
       if (ex[key] == null) {
         ex[key] = answer;
         notes.push(`example ${ex.name}: ${key} expects ${answer}`);
+        if (doubt) ex.verify = [ex.verify, `part ${idx + 1}: ${doubt}`].filter(Boolean).join("; ");
       }
     }
     let target: Example | undefined;

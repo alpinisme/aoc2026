@@ -110,7 +110,9 @@ Then set `"params": { "size": "7" }` on that example in `data/examples/NN.json`.
   then shows a warning until you check the example against `data/puzzles/NN.md` and delete the note.
 - **Example lists** ("Here are a few more examples:") become one example per item: the item's first
   inline `code` is the input, and its highlighted answer is the expected answer. Examples that only
-  appear inside a sentence aren't picked up; add those by hand.
+  appear inside a sentence aren't picked up; add those by hand. On older pages that don't highlight
+  answers (2015, early 2016), each item's last `code` is taken as the answer and the earlier ones as
+  inputs, flagged with `"verify"`.
 - **Part 2 examples** appear on the page only after you solve part 1. `aoc submit` re-fetches the
   page automatically when part 1 is accepted, or you can run `aoc fetch`.
 - **Merging never overwrites your edits.** Once a part has examples, re-fetching only fills in
