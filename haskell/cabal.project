@@ -1,1 +1,4 @@
 packages: .
+
+-- Pinned for this project only; install with `ghcup install ghc 9.12.4`.
+with-compiler: ghc-9.12.4

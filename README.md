@@ -11,7 +11,7 @@ benchmarks and profiles solutions in each language.
 2. Put a repo URL or other contact in `"contact"` in `aoc.config.json`. AoC asks automated tools to
    identify themselves in the User-Agent.
 3. Set `"defaultLangs"` to the languages `aoc new` should create files for.
-4. Toolchains: `node` ≥ 24, `cargo`, `ghc` + `cabal`, `roc` 0.1.0 (`brew install roc-lang/roc/roc`).
+4. Toolchains: `node` ≥ 24, `cargo`, `cabal` with GHC 9.12.4 (`ghcup install ghc 9.12.4`; pinned in `haskell/cabal.project`, so your default GHC is untouched), `roc` 0.1.0 (`brew install roc-lang/roc/roc`).
    Profiling uses `samply` and, optionally, `hyperfine` (`brew install samply hyperfine`). For
    Haskell graphs: `cabal install eventlog2html profiteur`.
 
