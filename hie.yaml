@@ -1,0 +1,9 @@
+# Tells the Haskell language server how to load haskell/ when the editor is opened at the repo root.
+cradle:
+  cabal:
+    cabalProject: haskell/cabal.project
+    components:
+      - path: "haskell/src"
+        component: "lib:aoc"
+      - path: "haskell/app"
+        component: "exe:aoc-hs"
