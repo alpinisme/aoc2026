@@ -118,6 +118,9 @@ export function failureReason(r: RunResult): string {
   const s = r.stderr;
   if (/not yet implemented|\btodo\b/i.test(s)) return "todo";
   const lines = s.trim().split("\n").filter(Boolean);
+  // Node, when something that isn't an Error is thrown: the thrown value is printed on the line after the "^" marker.
+  const caret = lines.findIndex((l, i) => l.trim() === "^" && /triggerUncaughtException/.test(lines[i - 1] ?? ""));
+  if (caret >= 0 && lines[caret + 1]) return `uncaught throw of a non-Error value: ${lines[caret + 1]!.trim().slice(0, 120)}`;
   const msg = lines.find((l) => /panicked|error|exception|crash/i.test(l)) ?? lines.at(-1) ?? "";
   return msg.trim().slice(0, 160) || (r.signal ? `killed by ${r.signal}` : `exit code ${r.code}`);
 }
