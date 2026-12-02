@@ -7,8 +7,20 @@ common shared
   default-language: GHC2021
   default-extensions: LambdaCase MultiWayIf OverloadedRecordDot
   ghc-options:      -O2 -Wall -Wno-unused-top-binds
+  -- Warnings that are almost always bugs fail the build. The harness hides build output
+  -- when a build succeeds, so these must be errors to be seen.
+  --   incomplete-patterns / incomplete-uni-patterns: a case, function or lambda that doesn't
+  --     handle every constructor (crashes at runtime on the missing one)
+  --   incomplete-record-updates: a record update that crashes on some constructors
+  --   missing-fields: constructing a record without all its fields
+  --   missing-methods: an instance missing a method with no default
+  --   overlapping-patterns: a branch that can never match, usually equations in the wrong order
+  ghc-options:
+    -Werror=incomplete-patterns -Werror=incomplete-uni-patterns
+    -Werror=incomplete-record-updates -Werror=missing-fields
+    -Werror=missing-methods -Werror=overlapping-patterns
   build-depends:
-    base, containers, deepseq, array, mtl, text, bytestring
+    base, containers, deepseq, array, mtl, text, bytestring, attoparsec
 
 library
   import:          shared
@@ -19,6 +31,7 @@ library
     -- The day modules below are maintained by the aoc harness.
     -- BEGIN DAYS
     Day01
+    Day02
     -- END DAYS
 
 executable aoc-hs

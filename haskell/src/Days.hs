@@ -3,6 +3,7 @@ module Days (days) where
 
 import Aoc (Solution)
 import qualified Day01
+import qualified Day02
 
 days :: [(Int, Solution)]
-days = [(1, Day01.solution)]
+days = [(1, Day01.solution), (2, Day02.solution)]
