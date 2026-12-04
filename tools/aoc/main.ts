@@ -23,6 +23,7 @@ ${c.bold("Puzzle night")}
 
 ${c.bold("Running")}
   aoc run [day] [lang|all] [-p 1|2]   examples, then the real input (timings + peak memory)
+      [-i file]                       run this file instead, skipping examples and answer checks (also for watch)
   aoc test [day] [lang|all] [-p 1|2]  examples only
   aoc fetch [day] [--force]           re-download the puzzle page (merges new examples; --force re-downloads input too)
 
@@ -53,6 +54,7 @@ const { values: flags, positionals } = parseArgs({
     force: { type: "boolean" },
     hyperfine: { type: "boolean" },
     print: { type: "boolean" },
+    input: { type: "string", short: "i" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -92,6 +94,10 @@ function pickLangs(day: number, { many }: { many: boolean }): Lang[] {
   if (!chosen) die(`no solution for day ${day} yet; try: aoc new ${day}`);
   return [chosen];
 }
+
+/** --input, resolved against the directory aoc was run from. */
+const inputFile = flags.input === undefined ? undefined : path.resolve(flags.input);
+if (inputFile !== undefined && !fs.existsSync(inputFile)) die(`no such input file: ${flags.input}`);
 
 function pickPart(): Part {
   const p = flags.part ?? "all";
@@ -197,8 +203,9 @@ async function runExamples(cmd: string[], day: number, part: Part, signal?: Abor
   return { pass, ran };
 }
 
-async function runInput(cmd: string[], day: number, part: Part, signal?: AbortSignal): Promise<RunResult | undefined> {
-  if (!fs.existsSync(paths.input(day))) {
+/** Run the real input, or `file` (from --input) in its place: no fetching and no known-answer checks. */
+async function runInput(cmd: string[], day: number, part: Part, signal?: AbortSignal, file?: string): Promise<RunResult | undefined> {
+  if (file === undefined && !fs.existsSync(paths.input(day))) {
     try {
       await fetchInput(day);
     } catch (e) {
@@ -206,13 +213,15 @@ async function runInput(cmd: string[], day: number, part: Part, signal?: AbortSi
       return undefined;
     }
   }
-  const known = loadAnswers(day);
-  const r = await runParts(cmd, paths.input(day), { part, measureMemory: true, signal });
+  const known = file === undefined ? loadAnswers(day) : undefined;
+  const r = await runParts(cmd, file ?? paths.input(day), { part, measureMemory: true, signal });
   if (r.aborted) return r;
-  const rows = [[`  ${c.magenta("input")}`, "parse", "", c.dim(fmtNs(r.parseNs))]];
+  const rel = file === undefined ? "" : path.relative(ROOT, file);
+  const label = file === undefined ? "input" : rel.startsWith("..") ? path.basename(file) : rel;
+  const rows = [[`  ${c.magenta(label)}`, "parse", "", c.dim(fmtNs(r.parseNs))]];
   for (const p of ["1", "2"] as const) {
     if (part !== "all" && part !== p) continue;
-    rows.push(["", `part ${p}`, verdict(r, p, undefined, known[p]).text, c.dim(fmtNs(r.parts[p]?.ns))]);
+    rows.push(["", `part ${p}`, verdict(r, p, undefined, known?.[p]).text, c.dim(fmtNs(r.parts[p]?.ns))]);
   }
   console.log(table(rows));
   showOutput(r, "    ");
@@ -224,6 +233,10 @@ async function evaluate(lang: Lang, day: number, part: Part, opts: { input: bool
   console.log(c.bold(`Day ${day} · ${lang.name}`));
   const cmd = await build(lang, day);
   if (!cmd || opts.signal?.aborted) return undefined;
+  if (inputFile !== undefined) {
+    const input = await runInput(cmd, day, part, opts.signal, inputFile);
+    return { examplesPass: true, examplesRan: 0, input };
+  }
   const ex = await runExamples(cmd, day, part, opts.signal);
   const input = opts.input && !opts.signal?.aborted ? await runInput(cmd, day, part, opts.signal) : undefined;
   return { examplesPass: ex.pass, examplesRan: ex.ran, input };
@@ -237,9 +250,9 @@ async function fetchAndExtract(day: number) {
   const extracted = extract(html);
   if (extracted.title) console.log(c.bold(extracted.title));
   console.log(`  puzzle: ${path.relative(ROOT, paths.puzzleMd(day))}`);
-  const notes = mergeExamples(day, extracted);
+  const { notes, doubts } = mergeExamples(day, extracted);
   for (const n of notes) console.log(`  ${n}`);
-  for (const [i, p] of extracted.parts.entries()) for (const d of p.doubts) warn(`part ${i + 1}: ${d} — check ${path.relative(ROOT, paths.examplesJson(day))}`);
+  for (const d of doubts) warn(`${d} — check ${path.relative(ROOT, paths.examplesJson(day))}`);
   return extracted;
 }
 
@@ -318,7 +331,7 @@ async function cmdWatch() {
     clearTimeout(timer);
     timer = setTimeout(go, 150);
   };
-  for (const dir of [...lang!.watch, path.dirname(paths.examplesJson(day))]) {
+  for (const dir of [...lang!.watch, path.dirname(inputFile ?? paths.examplesJson(day))]) {
     if (fs.existsSync(dir)) fs.watch(dir, { recursive: true }, (_e, f) => trigger(f));
   }
   await go();

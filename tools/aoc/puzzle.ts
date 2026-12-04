@@ -125,8 +125,10 @@ export function loadExamples(day: number): (Example & { input: string })[] {
  * existing fields are never overwritten; only missing expectations are filled.
  * Returns human-readable notes about what changed.
  */
-export function mergeExamples(day: number, extracted: Extracted): string[] {
+/** Merge extracted examples into data/examples. Returns what changed, and doubts about what was added. */
+export function mergeExamples(day: number, extracted: Extracted): { notes: string[]; doubts: string[] } {
   const notes: string[] = [];
+  const doubts: string[] = [];
   const file = readJson<ExampleFile>(paths.examplesJson(day), { examples: [] });
   const dir = paths.exampleDir(day);
   fs.mkdirSync(dir, { recursive: true });
@@ -160,7 +162,10 @@ export function mergeExamples(day: number, extracted: Extracted): string[] {
       if (ex[key] == null) {
         ex[key] = answer;
         notes.push(`example ${ex.name}: ${key} expects ${answer}`);
-        if (doubt) ex.verify = [ex.verify, `part ${idx + 1}: ${doubt}`].filter(Boolean).join("; ");
+        if (doubt) {
+          ex.verify = [ex.verify, `part ${idx + 1}: ${doubt}`].filter(Boolean).join("; ");
+          doubts.push(`example ${ex.name}, part ${idx + 1}: ${doubt}`);
+        }
       }
     }
     let target: Example | undefined;
@@ -175,15 +180,17 @@ export function mergeExamples(day: number, extracted: Extracted): string[] {
       if (!settled && !part.inline.length) notes.push(`part ${idx + 1}: no example found on the page; add one by hand`);
       return;
     }
+    // Doubts only matter for an answer filled in just now: a note you've already deleted stays deleted.
     if (target[key] == null && part.answer !== undefined) {
       target[key] = part.answer;
       notes.push(`example ${target.name}: ${key} expects ${part.answer}`);
-    }
-    if (part.doubts.length && target[key] === part.answer) {
-      target.verify = [target.verify, ...part.doubts.map((d) => `part ${idx + 1}: ${d}`)].filter(Boolean).join("; ");
+      if (part.doubts.length) {
+        target.verify = [target.verify, ...part.doubts.map((d) => `part ${idx + 1}: ${d}`)].filter(Boolean).join("; ");
+        for (const d of part.doubts) doubts.push(`example ${target.name}, part ${idx + 1}: ${d}`);
+      }
     }
   });
 
   writeJson(paths.examplesJson(day), file);
-  return notes;
+  return { notes, doubts };
 }

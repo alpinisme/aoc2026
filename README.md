@@ -40,6 +40,7 @@ the hover-text easter eggs as footnotes.
 | `aoc new [day] [langs…] [--wait]`                | Create solution files from templates, download the input and puzzle, and extract examples     |
 | `aoc watch [day] [lang] [-p N]`                  | Re-run on save. An edit cancels the run in progress, including runs stuck in an infinite loop |
 | `aoc run [day] [lang\|all] [-p N]`               | Examples, then the real input, with timings and peak RSS                                      |
+| `aoc run … -i FILE` / `aoc watch … -i FILE`      | Run FILE in place of the real input: skips the examples and isn't checked against your answers |
 | `aoc test [day] [lang\|all]`                     | Examples only. Exits non-zero on failure                                                      |
 | `aoc submit [day] [part] [lang] [-y]`            | Submit with guardrails (see below)                                                            |
 | `aoc fetch [day] [--force]`                      | Re-download the puzzle and merge any new examples (`--force` re-downloads the input too)      |
